@@ -23,7 +23,7 @@ created.println("work\tdigital\tphysical")
 diffs.println("digital\tphysical\tdiffering work properties")
 unpaired.println("id\tinstance type")
 
-def KEPT_DIGITAL_PROPERTIES = ['hasTitle'] as Set
+def KEPT_DIGITAL_PROPERTIES = ['hasTitle', 'instanceOf'] as Set
 
 def BIBLIOGRAPHIES = ['SAHF', 'SAHT', 'SAH'].collect { "https://libris.kb.se/library/$it" }
 
