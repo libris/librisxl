@@ -35,6 +35,8 @@ public class QueryGenerator {
             List.of(THING_KEY, WORK_KEY, "classification", "*"),
             List.of(THING_KEY, "subject", "*"),
             List.of(THING_KEY, WORK_KEY, "subject", "*"),
+            List.of(THING_KEY, "keyword", "*"),
+            List.of(THING_KEY, WORK_KEY, "keyword", "*"),
             List.of(THING_KEY, "publication", "*", "agent"),
             List.of(THING_KEY, REVERSE_KEY, WORK_KEY, "*", "publication", "*", "agent")
     );
