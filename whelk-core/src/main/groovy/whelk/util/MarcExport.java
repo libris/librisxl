@@ -116,7 +116,12 @@ public class MarcExport {
         String recordId = whelk.getStorage().getRecordId(idOrSameAs);
         if (recordId == null)
             return null;
-        return whelk.loadEmbellished(whelk.getStorage().getSystemIdByIri(recordId));
+
+        Document embellishedDoc = whelk.loadEmbellished(whelk.getStorage().getSystemIdByIri(recordId));
+        if (whelk.getJsonld().isSubClassOf(embellishedDoc.getThingType(), "Concept")) {
+                return whelk.getStorage().load(recordId);
+            }
+        return embellishedDoc;
     }
 
     /**
