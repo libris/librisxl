@@ -42,7 +42,7 @@ public class Disambiguate {
     private final ResourceLookup resourceLookup;
     private final Map<String, FilterAlias> filterAliasMappings;
 
-    private static final List<String> defaultNsPrecedenceOrder = List.of("rdf", "librissearch", "kbv", "bibdb", "bulk", "marc"); // TODO: Get from configuration
+    private static final List<String> defaultNsPrecedenceOrder = List.of("rdf", "librissearch", "kbv", "bibdb", "bulk", "marc", "swepub"); // TODO: Get from configuration
 
     public Disambiguate(ResourceLookup resourceLookup, Collection<FilterAlias> appFilterAliases, Collection<FilterAlias.QueryDefinedAlias> queryFilterAliases, JsonLd jsonLd) {
         this.resourceLookup = resourceLookup;

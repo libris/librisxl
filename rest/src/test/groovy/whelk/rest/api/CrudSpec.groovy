@@ -278,6 +278,35 @@ class CrudSpec extends Specification {
         response.getHeader("Location") == id + "?framed=true&_findBlank=true"
     }
 
+    def "GET /<thing sameAs ID> 302 redirect should put query parameters before the fragment"() {
+        given:
+        def id = BASE_URI.resolve("/1234").toString()
+        def thingId = id + "#it"
+        request.getPathInfo() >> {
+            "/alt_1234".toString()
+        }
+        request.getQueryString() >> {
+            "framed=true"
+        }
+        request.getHeader("Accept") >> {
+            "*/*"
+        }
+        storage.load(_, _) >> {
+            return null
+        }
+        storage.getIdType(_) >> {
+            return IdType.ThingSameAsId
+        }
+        storage.getMainId(_) >> {
+            return thingId
+        }
+        when:
+        crud.doGet(request, response)
+        then:
+        response.getStatus() == HttpServletResponse.SC_FOUND
+        response.getHeader("Location") == id + "?framed=true#it"
+    }
+
     def "GET /<sameAs ID>/data.jsonld 302 redirect should preserve query parameters without duplicating lens"() {
         given:
         def id = BASE_URI.resolve("/1234").toString()

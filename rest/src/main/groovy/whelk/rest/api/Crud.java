@@ -209,9 +209,13 @@ public class Crud extends WhelkHttpServlet {
             }
             // Preserve representation parameters (embellished, framed, lens,
             // computedLabel, _findBlank, ...) so they survive the redirect.
+            // The query must go before any fragment (e.g. "#it").
             String queryString = request.getHttpServletRequest().getQueryString();
             if (queryString != null && !queryString.isEmpty()) {
-                loc += "?" + queryString;
+                int hash = loc.indexOf('#');
+                loc = hash == -1
+                        ? loc + "?" + queryString
+                        : loc.substring(0, hash) + "?" + queryString + loc.substring(hash);
             }
             sendRedirect(request.getHttpServletRequest(), response, loc);
         } else if (doc != null && doc.getDeleted()) {
