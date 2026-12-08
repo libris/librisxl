@@ -12,6 +12,8 @@
  * Preparatory relatedTo entities whose target is handled are removed, and so are relatedTo entities in the target
  * pointing back to the preparatory descriptions. relatedTo is removed when empty.
  * Several preparatory descriptions may point to the same target.
+ * A target may also point to a preparatory description in the selection without any relatedTo in the opposite
+ * direction, if its marc:displayText contains "förlaga" or "förarbete". It is then handled the same way.
  *
  * The marc:displayText of the removed relatedTo entities is trimmed and moved to hasNote in the work of the
  * preparatory description, unless the content is already expressed by preparatoryFor plus the categories of the
@@ -110,6 +112,12 @@ def isRedundant = { String displayText, Set<String> categories ->
     }
 }
 
+// marc:displayText in a target pointing to a preparatory description, e.g. "Handritad förlaga:"
+def isBackReference = { String displayText ->
+    String text = displayText.toLowerCase()
+    text.contains('förlaga') || text.contains('förarbete')
+}
+
 // "Förmodad handritad förlaga till:" -> "Förmodad handritad förlaga"
 // "Handritad förlaga till detaljer i: Swidde, Willem" -> "Handritad förlaga till detaljer"
 def trimDisplayText = { String displayText ->
@@ -127,6 +135,11 @@ class PreparatoryDesc {
     String workIri
     // target controlNumber -> marc:displayText of the preparatory relatedTo entity
     Map<String, String> preparatoryDisplayTextByTarget
+    // In a target: preparatory description controlNumber -> marc:displayText of the relatedTo entity
+    Map<String, String> backReferenceDisplayTextByPreparatory
+    // In a preparatory description: controlNumber of targets pointing to it without any relatedTo
+    // in the opposite direction -> marc:displayText in the target
+    Map<String, String> backReferenceOnlyDisplayTextByTarget = [:]
 }
 
 class PreparatoryUnit {
@@ -138,7 +151,7 @@ class PreparatoryUnit {
     }
 
     Set<String> targetControlNumbers() {
-        members().collectMany { it.preparatoryDisplayTextByTarget.keySet() } as Set
+        members().collectMany { it.preparatoryDisplayTextByTarget.keySet() + it.backReferenceOnlyDisplayTextByTarget.keySet() } as Set
     }
 }
 
@@ -159,12 +172,19 @@ def collectDesc = { bib ->
     Map instance = bib.graph[1]
 
     Map<String, String> preparatoryDisplayTextByTarget = [:]
+    Map<String, String> backReferenceDisplayTextByPreparatory = [:]
     asList(instance.relatedTo).each { entry ->
         String displayText = preparatoryDisplayTextOf(entry)
         if (!displayText) {
             countDisplayTexts('not preparatory', entry, id)
+            String backReference = displayTextsOf(entry).find { isBackReference(it) }
+            String controlNumber = controlNumberOf(entry)
+            if (backReference && controlNumber) {
+                backReferenceDisplayTextByPreparatory.putIfAbsent(controlNumber, backReference)
+            }
             return
         }
+        incrementStats('preparatory', displayText, id)
         String controlNumber = controlNumberOf(entry)
         if (!controlNumber) {
             countDisplayTexts('preparatory without controlNumber', entry, id)
@@ -185,11 +205,33 @@ def collectDesc = { bib ->
             controlNumber: single(bib.graph[0].controlNumber)?.toString(),
             type: instance['@type'],
             workIri: linkedWork ? work['@id'] : null,
-            preparatoryDisplayTextByTarget: preparatoryDisplayTextByTarget
+            preparatoryDisplayTextByTarget: preparatoryDisplayTextByTarget,
+            backReferenceDisplayTextByPreparatory: backReferenceDisplayTextByPreparatory
     )
 }
 
 selectBySqlWhere(where, collectDesc)
+
+// Find targets pointing to preparatory descriptions without any relatedTo in the opposite direction
+
+Map<String, PreparatoryDesc> descByControlNumber = descs.values().findAll { it.controlNumber }
+        .collectEntries { [it.controlNumber, it] }
+
+descs.values().each { PreparatoryDesc target ->
+    target.backReferenceDisplayTextByPreparatory.each { String controlNumber, String displayText ->
+        PreparatoryDesc preparatory = descByControlNumber[controlNumber]
+        if (!preparatory) {
+            incrementStats('back reference only: preparatory not in selection', displayText, target.shortId)
+            return
+        }
+        String targetId = target.controlNumber ?: target.shortId
+        Set<String> targetIds = [target.controlNumber, target.shortId].findAll() as Set
+        if (preparatory == target || preparatory.preparatoryDisplayTextByTarget.keySet().intersect(targetIds)) {
+            return
+        }
+        preparatory.backReferenceOnlyDisplayTextByTarget[targetId] = displayText
+    }
+}
 
 // Pair physical and digital instances sharing the same work
 
@@ -211,7 +253,7 @@ descs.values().findAll { it.workIri }.groupBy { it.workIri }.each { workIri, Lis
 }
 
 descs.values().each { PreparatoryDesc d ->
-    if (!(d.shortId in paired) && d.preparatoryDisplayTextByTarget) {
+    if (!(d.shortId in paired) && (d.preparatoryDisplayTextByTarget || d.backReferenceOnlyDisplayTextByTarget)) {
         units << new PreparatoryUnit(physical: d)
         incrementStats('units', 'single', d.shortId)
     }
@@ -224,6 +266,7 @@ units.each { u ->
     Set<String> memberControlNumbers = u.members()*.controlNumber.findAll() as Set
     u.targetControlNumbers().each { targetToSourceControlNumbers.computeIfAbsent(it) { [] as Set }.addAll(memberControlNumbers) }
 }
+
 Map<String, Target> targetsByControlNumber = Collections.synchronizedMap([:])
 
 selectByIdsAndCollection(targetToSourceControlNumbers.keySet(), 'bib') { bib ->
@@ -350,16 +393,7 @@ selectByIds(unitByMemberId.keySet()) { bib ->
     List kept = relatedTo.findAll { entry ->
         String displayText = preparatoryDisplayTextOf(entry)
         String controlNumber = displayText ? controlNumberOf(entry) : null
-        if (!controlNumber) {
-            // Without controlNumber it's already counted in pass 1
-            return true
-        }
-        if (!linkableTarget(controlNumber)) {
-            // Already counted in pass 2
-            return true
-        }
-        incrementStats('linked', displayText, id)
-        return false
+        return !controlNumber || !linkableTarget(controlNumber)
     }
 
     boolean modified = kept.size() < relatedTo.size()
@@ -385,7 +419,7 @@ selectByIds(unitByMemberId.keySet()) { bib ->
 
 units.each { PreparatoryUnit u ->
     u.members().each { PreparatoryDesc d ->
-        d.preparatoryDisplayTextByTarget.each { String controlNumber, String displayText ->
+        (d.preparatoryDisplayTextByTarget + d.backReferenceOnlyDisplayTextByTarget).each { String controlNumber, String displayText ->
             Target target = targetsByControlNumber[controlNumber]
             if (target && !target.workIri) {
                 targetWorkNotLinked.println([d.shortId, d.type, displayText, target.shortId].join('\t'))
@@ -410,6 +444,11 @@ units.each { PreparatoryUnit u ->
         List<PreparatoryDesc> referencing = u.members().findAll { it.preparatoryDisplayTextByTarget.containsKey(controlNumber) }
         List<PreparatoryDesc> referencedBack = u.members().findAll {
             it.controlNumber && target.removedDisplayTextsBySourceControlNumber.containsKey(it.controlNumber)
+        }
+        if (!referencing) {
+            referencedBack.each {
+                target.removedDisplayTextsBySourceControlNumber[it.controlNumber].each { incrementStats('back reference only', it, target.shortId) }
+            }
         }
         linked.println([
                 u.physical.shortId,
