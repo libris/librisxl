@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static whelk.JsonLd.ID_KEY;
 import static whelk.JsonLd.REVERSE_KEY;
 import static whelk.JsonLd.THING_KEY;
 import static whelk.JsonLd.WORK_KEY;
@@ -38,9 +39,20 @@ public class QueryGenerator {
             List.of(THING_KEY, "keyword", "*"),
             List.of(THING_KEY, WORK_KEY, "keyword", "*"),
             List.of(THING_KEY, "publication", "*", "agent"),
+            List.of(THING_KEY, REVERSE_KEY, WORK_KEY, "*", "publication", "*", "agent")
+    );
+
+    private static final List<List<Object>> SWEPUB_PATHS = List.of(
+            List.of(THING_KEY, "keyword", "*"),
+            List.of(THING_KEY, WORK_KEY, "keyword", "*"),
+            List.of(THING_KEY, "publication", "*", "agent"),
             List.of(THING_KEY, REVERSE_KEY, WORK_KEY, "*", "publication", "*", "agent"),
             List.of(THING_KEY, "swepub:funder"),
-            List.of(THING_KEY, REVERSE_KEY, WORK_KEY, "swepub:funder")
+            List.of(THING_KEY, REVERSE_KEY, WORK_KEY, "swepub:funder"),
+            List.of(THING_KEY, "isPartOf"),
+            List.of(THING_KEY, REVERSE_KEY, WORK_KEY, "isPartOf"),
+            List.of(THING_KEY, "contribution", "*", "agent"),
+            List.of(THING_KEY, WORK_KEY, "contribution", "*", "agent")
     );
 
     private static final Map<String, String> PATH_TO_SHORTHAND = Map.of(
@@ -63,7 +75,12 @@ public class QueryGenerator {
     }
 
     private static void _insertFindLinksOnBlankNodes(Object data, Whelk whelk) {
-        for (var path : PATHS) {
+        var isSwepub = ((String) DocumentUtil.getAtPath(data, List.of(THING_KEY, ID_KEY), ""))
+                .startsWith("https://swepub.kb.se/");
+
+        var paths = isSwepub ? SWEPUB_PATHS : PATHS;
+
+        for (var path : paths) {
             var nodes = DocumentUtil.getAtPath(data, path, Collections.emptyList());
 
             if (nodes instanceof List<?> l) {
@@ -89,12 +106,12 @@ public class QueryGenerator {
                 if (node.containsKey(JsonLd.TYPE_KEY)) {
                     var t = node.get(JsonLd.TYPE_KEY);
                     if (t instanceof String type) {
-                        if (type.equals("ISSN") && !"identifiedBy".equals(path.getFirst())) {
+                        if (type.equals("ISSN") && !"identifiedBy".equals(path.getFirst()) && !isSwepub) {
                             if (node.containsKey("value") && node.get("value") instanceof String issn) {
                                 insert(new Condition(toKey("identifier"), Operator.EQUALS, scopedFreeText(issn)), node);
                             }
                         }
-                        else if (type.equals("Record") && path.contains("describedBy")) {
+                        else if (type.equals("Record") && path.contains("describedBy") &&!isSwepub) {
                             if (node.containsKey("controlNumber") && node.get("controlNumber") instanceof String controlNumber) {
                                 insert(new Condition(toKey("controlNumber"), Operator.EQUALS, scopedFreeText(controlNumber)), node);
                             }
