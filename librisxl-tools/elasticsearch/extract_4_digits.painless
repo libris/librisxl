@@ -12,14 +12,24 @@ while (!stack.isEmpty()) {
       def key = entry.getKey();
       def value = entry.getValue();
 
-      if (value instanceof String && fourDigitFields.contains(key)) {
-          def matcher = /\d{4}/.matcher(value);
-          if (matcher.find()) {
-              def fourDigitStr = matcher.group(0);
-              // Exclude known non-year placeholders (0000, 9999) from 4-digit fields.
-              if (fourDigitStr != "0000" && fourDigitStr != "9999") {
-                  updates.put(key + "_4_digits_keyword", fourDigitStr);
-                  updates.put(key + "_4_digits_short", Short.parseShort(fourDigitStr));
+      if ((value instanceof String || value instanceof List) && fourDigitFields.contains(key)) {
+          // librissearch:year can be a list since it merges startYear/year/date. Use the first valid year value.
+          // The list order, and thereby the priority, follows the order of fresnel:mergeProperties in the
+          // librissearch:year lens definition.
+          def candidates = value instanceof String ? [value] : value;
+          for (candidate in candidates) {
+              if (!(candidate instanceof String)) {
+                  continue;
+              }
+              def matcher = /\d{4}/.matcher(candidate);
+              if (matcher.find()) {
+                  def fourDigitStr = matcher.group(0);
+                  // Exclude known non-year placeholders (0000, 9999) from 4-digit fields.
+                  if (fourDigitStr != "0000" && fourDigitStr != "9999") {
+                      updates.put(key + "_4_digits_keyword", fourDigitStr);
+                      updates.put(key + "_4_digits_short", Short.parseShort(fourDigitStr));
+                      break;
+                  }
               }
           }
       } else if (value instanceof Map) {
