@@ -13,7 +13,9 @@ while (!stack.isEmpty()) {
       def value = entry.getValue();
 
       if ((value instanceof String || value instanceof List) && fourDigitFields.contains(key)) {
-          // librissearch:year can be a list since it merges year/startYear/date. Use the first valid year value.
+          // librissearch:year can be a list since it merges startYear/year/date. Use the first valid year value.
+          // The list order, and thereby the priority, follows the order of fresnel:mergeProperties in the
+          // librissearch:year lens definition.
           def candidates = value instanceof String ? [value] : value;
           for (candidate in candidates) {
               if (!(candidate instanceof String)) {
