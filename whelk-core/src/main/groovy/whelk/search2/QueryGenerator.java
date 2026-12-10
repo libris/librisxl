@@ -28,6 +28,11 @@ import static whelk.JsonLd.THING_KEY;
 import static whelk.JsonLd.WORK_KEY;
 import static whelk.JsonLd.asList;
 
+/*
+    TODO
+    We will have to revisit how we generate queries.
+    Replace this whole hard-coded structure
+     */
 public class QueryGenerator {
     private static final Logger log = LoggerFactory.getLogger(QueryGenerator.class);
 
@@ -55,16 +60,12 @@ public class QueryGenerator {
             List.of(THING_KEY, WORK_KEY, "contribution", "*", "agent")
     );
 
+    // TODO: from vocab
     private static final Map<String, String> PATH_TO_SHORTHAND = Map.of(
-            "publication.agent", "publisher"
+            "publication.agent", "publisher",
+            "contribution.agent", "contributor"
     );
 
-
-    /*
-    TODO
-    We will have to revisit how we generate queries.
-    This is just to have something to test in the frontend
-     */
     public static void insertFindLinksOnBlankNodes(Object data, Whelk whelk) {
         try {
             _insertFindLinksOnBlankNodes(data, whelk);
