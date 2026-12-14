@@ -351,8 +351,8 @@ public class QueryTreeBuilder {
 
                     case "free" -> "freeOnline";
 
-                    // TODO? very little use: ebook, barn, skol, bokannat
-                    // seen in queries but gives no result: art, kon, kap, sam, foto, dok
+                    // TODO? libris: very little use: ebook, barn, skol, bokannat
+                    // libris: seen in queries but gives no result: art, kon, kap, sam, foto, dok
 
                     case "dok" -> SWEPUB_DOCTORAL;
 
