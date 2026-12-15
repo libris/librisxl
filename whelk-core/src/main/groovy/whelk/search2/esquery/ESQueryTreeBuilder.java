@@ -41,7 +41,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static whelk.JsonLd.ID_KEY;
 import static whelk.JsonLd.SEARCH_KEY;
@@ -239,11 +238,18 @@ public class ESQueryTreeBuilder {
                             && currentFields.contains(f));
 
             // FIXME: Temporary check to avoid libraries and library organizations being grouped as nested
-            Supplier<Boolean> isMixOfLibraryAndLibraryOrganization = () -> Stream.concat(fields.stream(), currentFields.stream())
-                        .map(ESNode.NestedField::field)
-                        .filter(f -> LIBRARY_OR_ORG_FIELD.matcher(f).find())
-                        .distinct()
-                        .count() > 1;
+            // Compare the new clause against the current group rather than counting fields over both combined,
+            // since a single clause may itself cover both alternatives (e.g. a non-coerced library value
+            // expanded to heldBy OR heldBy.isPartOf), which must not prevent grouping with other item conditions.
+            Function<Set<ESNode.NestedField>, Set<String>> libraryOrOrgFields = fs -> fs.stream()
+                    .map(ESNode.NestedField::field)
+                    .filter(f -> LIBRARY_OR_ORG_FIELD.matcher(f).find())
+                    .collect(Collectors.toSet());
+            Supplier<Boolean> isMixOfLibraryAndLibraryOrganization = () -> {
+                Set<String> newLibOrOrg = libraryOrOrgFields.apply(fields);
+                Set<String> currentLibOrOrg = libraryOrOrgFields.apply(currentFields);
+                return !newLibOrOrg.isEmpty() && !currentLibOrOrg.isEmpty() && !newLibOrOrg.equals(currentLibOrOrg);
+            };
 
             return stem.equals(currentNestedStem.get())
                     && noRepeatedNonRepeatableField.get()
