@@ -13,6 +13,7 @@ import whelk.util.DocumentUtil;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -220,11 +221,17 @@ public record ResourceLookup(VocabMappings vocabMappings, ExternalMappings exter
 
             groupedBySuperProp.forEach((superProp, coercing) -> {
                 var types = new HashSet<String>();
-
+                
                 ld.getRange(superProp).forEach(type -> {
                     types.add(type);
                     types.addAll(ld.getSubClasses(type));
                 });
+                // Include the ranges of the coercing sub-properties so that a sub-property
+                // may accept values outside the super-property's range.
+                coercing.forEach(n -> ld.getRange(n).forEach(type -> {
+                    types.add(type);
+                    types.addAll(ld.getSubClasses(type));
+                }));
 
                 for (String type : types) {
                     for (var doc : whelk.getStorage().loadAllByType(type)) {
@@ -331,13 +338,12 @@ public record ResourceLookup(VocabMappings vocabMappings, ExternalMappings exter
         nsToPrefix.put("https://id.kb.se/language/", "lang:");
         nsToPrefix.put(Document.getBASE_URI().toString(), "libris:");
 
-        for (String ns : nsToPrefix.keySet()) {
-            if (iri.startsWith(ns)) {
-                return iri.replace(ns, nsToPrefix.get(ns));
-            }
-        }
-
-        return iri;
+        // longest matching since they might overlap. e.g. https://libris.kb.se/library/ vs https://libris.kb.se/
+        return nsToPrefix.entrySet().stream()
+                .filter(e -> iri.startsWith(e.getKey()))
+                .max(Comparator.comparingInt(e -> e.getKey().length()))
+                .map(e -> e.getValue() + iri.substring(e.getKey().length()))
+                .orElse(iri);
     }
 
     public static String expandPrefixed(String s) {
