@@ -15,14 +15,7 @@ import whelk.Whelk;
 import whelk.converter.marc.JsonLD2MarcXMLConverter;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.ListIterator;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.Vector;
+import java.util.*;
 
 public class MarcExport {
     private static final Logger log = LoggerFactory.getLogger(MarcExport.class);
@@ -118,11 +111,26 @@ public class MarcExport {
             return null;
 
         Document embellishedDoc = whelk.loadEmbellished(whelk.getStorage().getSystemIdByIri(recordId));
-        if (whelk.getJsonld().isSubClassOf(embellishedDoc.getThingType(), "Concept")) {
-                String systemId = whelk.getStorage().getSystemIdByIri(recordId);
-                return whelk.getStorage().load(systemId);
-            }
+
+        // We can't really make whelk.loadEmbellished optionally not include narrower stuff, because the point of that function
+        // is db-cached responses.
+        // We CAN however shear off the stuff we DON'T want here. Without this, narrower stuff comes along, causing 955-explosions.
+        filterNarrower(embellishedDoc.data);
+
         return embellishedDoc;
+    }
+
+    private static void filterNarrower(Object data) {
+        if (data instanceof Map m) {
+            m.remove("@reverse");
+            for (Object k : m.keySet()) {
+                filterNarrower(m.get(k));
+            }
+        } else if (data instanceof List l) {
+            for (Object e : l) {
+                filterNarrower(e);
+            }
+        }
     }
 
     /**
