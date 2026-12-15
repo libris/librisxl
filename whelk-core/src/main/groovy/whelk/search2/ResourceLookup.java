@@ -221,10 +221,12 @@ public record ResourceLookup(VocabMappings vocabMappings, ExternalMappings exter
             groupedBySuperProp.forEach((superProp, coercing) -> {
                 var types = new HashSet<String>();
 
-                ld.getRange(superProp).forEach(type -> {
+                // Use the ranges of the coercing sub-properties rather than that of the super-property,
+                // so that a sub-property may accept values outside the super-property's range.
+                coercing.forEach(n -> ld.getRange(n).forEach(type -> {
                     types.add(type);
                     types.addAll(ld.getSubClasses(type));
-                });
+                }));
 
                 for (String type : types) {
                     for (var doc : whelk.getStorage().loadAllByType(type)) {
