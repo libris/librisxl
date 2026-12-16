@@ -1090,7 +1090,7 @@
       "tokenMap": {
         "committed-to-retain": "committed-to-retain",
         "will commit to retain": "will-commit-to-retain",
-	      "will not commit to retain": "will-not-commit-to-retain"
+	    "will not commit to retain": "will-not-commit-to-retain"
       }
     },
     "$b": {
