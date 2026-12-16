@@ -1087,7 +1087,11 @@
     "$a": {
       "addLink": "category",
       "uriTemplate": "https://id.kb.se/term/spa/{_}",
-      "tokenMap": {"committed-to-retain": "committed-to-retain"}
+      "tokenMap": {
+        "committed-to-retain": "committed-to-retain",
+        "will commit to retain": "will-commit-to-retain",
+	      "will not commit to retain": "will-not-commit-to-retain"
+      }
     },
     "$b": {
       "addLink": "category",
