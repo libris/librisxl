@@ -1080,37 +1080,62 @@
     ]
   },
   "583": {
-    "addLink": "marc:hasActionNote",
-    "resourceType": "marc:ActionNote",
-    "i1": {
-      "NOTE": "0 = Sekretessbelagd information. Används f.n. ej. = 1 post",
-      "property": "marc:isPrivate",
-      "marcDefault": " ",
+    "addLink": "hasItemAction",
+    "resourceType": "ItemAction",
+    "i1": {"ignored": true, "marcDefault": " "},
+    "i2": {"ignored": true, "marcDefault": " "},
+    "$a": {
+      "addLink": "category",
+      "uriTemplate": "https://id.kb.se/term/spa/{_}",
+      "tokenMap": {"committed-to-retain": "committed-to-retain"}
+    },
+    "$b": {
+      "addLink": "category",
+      "uriTemplate": "https://id.kb.se/term/spa/{_}",
       "tokenMap": {
-        "0": true,
-        "1": null
+        "aa": "committed-to-retain",
+        "ab": "will-commit-to-retain",
+        "ac": "will-not-commit-to-retain"
       }
     },
-    "$a": {"property": "label"},
-    "$b": {"addProperty": "marc:actionIdentification"},
-    "$x": {"addProperty": "marc:cataloguersNote", "TODO": "ignore?"},
+    "$c": {"property": "date", "castPattern": "(?!)", "castProperty": "startDate"},
+    "$d": {"property": "endDate"},
+    "match": [
+      {
+        "when": {
+          "onRevert": {
+            "category": {"@id": "https://id.kb.se/term/spa/committed-to-retain"}
+          }
+        },
+        "$d": {"property": "endDate", "marcDefault": "permanent"}
+      }
+    ],
+    "$f": {
+      "link": "agent",
+      "uriTemplate": "https://libris.kb.se/{_}#it",
+      "tokenMap": {"Shared Print Sweden": "3qw7qg7j1zt0dlnh"}
+    },
+    "$2": {"marcDefault": "spa"},
     "$3": {"link": "appliesTo", "resourceType": "Resource", "property": "label"},
+    "subfieldOrder": "3 a b c d f 2" ,
     "_spec": [
       {
         "source": {
           "583": {"ind1": "1", "ind2": " ", "subfields": [
             {"a": "a"}
           ]}},
-          "normalized": {
-            "583": {"ind1": " ", "ind2": " ", "subfields": [
-              {"a": "a"}
-            ]}},
+        "normalized": {
+          "583": {"ind1": " ", "ind2": " ", "subfields": [
+            {"a": "a"}
+          ]}},
         "result": {"mainEntity": {
           "@type": "Item",
-          "marc:hasActionNote": [
+          "hasItemAction": [
             {
-              "@type": "marc:ActionNote",
-              "label": "a"
+              "@type": "ItemAction",
+              "category": [
+                {"@id": "https://id.kb.se/term/spa/committed-to-retain"}
+              ]
             }
           ]
         }}
@@ -1125,8 +1150,7 @@
     "_spec": [
       {"source": {"599": {"ind1": " ", "ind2": " ", "subfields": [{"a": "Notes"}]}},
         "result": {"cataloguersNote": ["Notes"], "mainEntity": {"@type": "Item"}}}]
-  },
-  
+  },  
   "600": {
     "NOTE:local": "LIBRIS-definierat beståndsfält.",
     "inherit": "bib:600",
