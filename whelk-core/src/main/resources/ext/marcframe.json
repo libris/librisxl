@@ -17755,7 +17755,7 @@
           }
         }
       ],
-      "$a": {"about": "_:agent", "property": "label", "infer": true, "required": true, "punctuationChars": ")"},
+      "$a": {"about": "_:agent", "property": "label", "infer": true, "required": true},
       "_spec": [
         {
           "source": {
