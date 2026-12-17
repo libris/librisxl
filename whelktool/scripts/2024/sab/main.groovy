@@ -95,6 +95,11 @@ Map getClassification(String clsCode, isInstance=false) {
       }
     }
 
+    // Example: local undefined; keep as is (e.g. Pnz in h0sm4mxt366cbq3)
+    if (cls.size() < 2) {
+      return null
+    }
+
     return cls
   } else if (!clsCode.contains('z ')) {
     missing.get(clsCode, []) << ''
