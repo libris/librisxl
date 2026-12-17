@@ -67,7 +67,8 @@ class JsonLd {
             /* following are combinations only needed while there are local unlinked works */
             'translationOf.hasTitle.source',
             'instanceOf.hasTitle.source',
-            'instanceOf.translationOf.hasTitle.source'
+            'instanceOf.translationOf.hasTitle.source',
+            'imageOf',
     ]
 
     static final class Category {
