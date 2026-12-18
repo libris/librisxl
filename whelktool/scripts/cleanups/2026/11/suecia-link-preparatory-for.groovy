@@ -36,7 +36,7 @@ targetWorkNotLinked.println(["from", "from type", "marc:displayText", "to"].join
 PrintWriter linked = getReportWriter("linked.tsv")
 linked.println(["physical", "digital", "from work", "to work", "referenced from", "referenced back to",
                 "from marc:displayText", "to marc:displayText", "moved to hasNote",
-                "remaining back references"].join('\t'))
+                "remaining references"].join('\t'))
 
 def DRAWING = ['https://id.kb.se/marc/Drawing'] +
         ['Blyertsteckningar', 'Laveringar', 'Bl%C3%A4ck-%20och%20tuschteckningar', 'Kalkeringar', 'Akvareller',
