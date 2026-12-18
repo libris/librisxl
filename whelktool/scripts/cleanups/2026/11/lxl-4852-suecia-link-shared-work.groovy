@@ -73,6 +73,15 @@ static List<String> differingProperties(Map a, Map b) {
 
 def comparator = new DocumentComparator()
 
+static List<Map> workTitleFromInstance(Map instance) {
+    JsonLd.asList(instance.hasTitle)
+            .findAll { it instanceof Map && it['@type'] == 'Title' }
+            .collect { Map t ->
+                t.subMap(['@type', 'mainTitle', 'subtitle', 'titleRemainder', 'marc:nonfilingChars']) +
+                        ['source': [['@id': instance['@id']]]]
+            }
+}
+
 def redundantProperties = { Map digital, Map physical ->
     digital.keySet()
             .findAll { it !in KEPT_DIGITAL_PROPERTIES && physical.containsKey(it) }
@@ -135,6 +144,7 @@ Map<String, String> instanceIdToWorkIri = [:]
 identicalPairs.each { Desc digital, Desc physical ->
     Map workData = digital.work
     workData['@id'] = 'TEMPID#it'
+    workData['hasTitle'] = workTitleFromInstance(physical.instance)
     Map data = [
             '@graph': [
                     [
