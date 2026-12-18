@@ -449,12 +449,7 @@
             },
             {
                 "identifiedBy_template": {
-                    "path_match": [
-                        "identifiedBy",
-                        "@reverse.instanceOf.identifiedBy",
-                        "meta.derivedFrom.identifiedBy",
-                        "@reverse.instanceOf.meta.derivedFrom.identifiedBy"
-                    ],
+                    "path_match": ["identifiedBy", "@reverse.instanceOf.identifiedBy"],
                     "mapping": {
                         "type": "nested",
                         "include_in_parent": true,
