@@ -763,10 +763,12 @@ public class FresnelUtil {
                 case Unrecognized ignored -> {}
                 case MergeProperties mergeProperties -> {
                     Node n = new Node(selectedLang);
+                    // Include already merged values (thing was shaped by this lens before), the source data may no longer be there
+                    n.select(thing, new FslPath(mergeProperties.use().name()), options);
                     for (var m : mergeProperties.merge()) {
                         n.select(thing, m, options);
                     }
-                    var values = n.orderedSelection.stream().map(Selected::getFlatValues).flatMap(FresnelUtil::asStream).toList();
+                    var values = n.orderedSelection.stream().map(Selected::getFlatValues).flatMap(FresnelUtil::asStream).distinct().toList();
                     if (!values.isEmpty()) {
                         this.orderedSelection.add(new Selected(mergeProperties.use(), values));
                     }
