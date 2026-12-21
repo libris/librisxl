@@ -317,6 +317,18 @@ public class FresnelUtil {
                 }
             }
         }
+
+        // Drop preserved links at or below the given property of a shaped thing
+        public void removeLinkRestorations(Map<String, Object> thing, String key) {
+            if (thing.get(ID_KEY) instanceof String id) {
+                var linkRestorations = preservedLinksMap.get(id);
+                if (linkRestorations != null) {
+                    linkRestorations.removeIf(lr -> lr.path().isEmpty()
+                            ? key.equals(lr.key())
+                            : key.equals(lr.path().getFirst()));
+                }
+            }
+        }
     }
 
     public static class Lens {
