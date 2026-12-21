@@ -82,6 +82,7 @@ public class Query {
                  ResourceLookup resourceLookup,
                  ESSettings esSettings,
                  Whelk whelk) throws InvalidQueryException {
+        checkWindow(queryParams.offset, queryParams.limit, esSettings.maxItems());
         this.queryParams = queryParams;
         this.appParams = appParams;
         this.disambiguate = new Disambiguate(resourceLookup, appParams.filterAliases, queryParams.aliased, whelk.getJsonld());
@@ -771,6 +772,14 @@ public class Query {
             }
 
             return results;
+        }
+    }
+
+    private static void checkWindow(long offset, long limit, long maxItems) throws InvalidQueryException {
+        long requested = offset + limit;
+        if (requested > maxItems) {
+            throw new InvalidQueryException(String.format("%s + %s must not exceed %d (got %d)",
+                    QueryParams.ApiParams.OFFSET, QueryParams.ApiParams.LIMIT, maxItems, requested));
         }
     }
 
