@@ -418,40 +418,52 @@ public class ESQueryTreeBuilder {
         Predicate<String> isFourDigitsFieldValue = s -> s.length() == 4 && !s.equals("0000") && !s.equals("9999");
 
         List<ESNode> perTokenQueries = new ArrayList<>();
+        boolean anyTermQuery = false;
 
         for (Token t : ft.tokens()) {
             String s = t.value();
-            List<String> finalFields = new ArrayList<>();
+            List<String> termFields = new ArrayList<>();
+            List<String> textFields = new ArrayList<>();
 
             for (String field : fields) {
                 if (mappings.hasFourDigitsKeywordField(field) && t.isDigits() && isFourDigitsFieldValue.test(s)) {
-                    finalFields.add(field + FOUR_DIGITS_KEYWORD_SUFFIX);
+                    termFields.add(field + FOUR_DIGITS_KEYWORD_SUFFIX);
                 } else if (mappings.isKeywordTypeField(field)) {
-                    finalFields.add(field);
+                    termFields.add(field);
                 } else if (mappings.hasKeywordSubfield(field) && !isMaskedOrTruncated(s)) {
-                    finalFields.add(String.format("%s.%s", field, KEYWORD));
+                    termFields.add(String.format("%s.%s", field, KEYWORD));
                 } else if (mappings.isLongTypeField(field) && t.isDigits()) {
-                    finalFields.add(field);
+                    termFields.add(field);
                 } else {
-                    // The field/token combination has no special significance,
-                    // so treat the entire expression as a text query rather than
-                    // generating individual term queries for each token.
-                    return buildFieldedTextQuery(fields, ft, esSettings.boost().fieldedQuerySettings(), matchType);
+                    // The field/token combination has no special significance (or the field
+                    // isn't mapped at all), so match the token as text in this field.
+                    textFields.add(field);
                 }
             }
 
-            List<ESNode> perFieldTermQueries = new ArrayList<>();
+            anyTermQuery |= !termFields.isEmpty();
 
-            for (String f : finalFields) {
+            List<ESNode> perFieldQueries = new ArrayList<>();
+
+            for (String f : termFields) {
                 var v = mappings.isLongTypeField(f)
                         ? Long.parseLong(s)
                         : (Unicode.looksLikeIsbn(s) ? s.replace("-", "") : s);
-                perFieldTermQueries.add(new ESNode.TermQuery(f, v));
+                perFieldQueries.add(new ESNode.TermQuery(f, v));
             }
 
-            perTokenQueries.add(perFieldTermQueries.size() == 1
-                    ? perFieldTermQueries.getFirst()
-                    : new ESNode.Should(perFieldTermQueries));
+            if (!textFields.isEmpty()) {
+                perFieldQueries.add(buildFieldedTextQuery(textFields, new FreeText(t), esSettings.boost().fieldedQuerySettings(), matchType));
+            }
+
+            perTokenQueries.add(perFieldQueries.size() == 1
+                    ? perFieldQueries.getFirst()
+                    : new ESNode.Should(perFieldQueries));
+        }
+
+        if (!anyTermQuery) {
+            // Treat the entire expression as a text query
+            return buildFieldedTextQuery(fields, ft, esSettings.boost().fieldedQuerySettings(), matchType);
         }
 
         if (perTokenQueries.size() == 1) {

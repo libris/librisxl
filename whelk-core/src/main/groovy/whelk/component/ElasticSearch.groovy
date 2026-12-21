@@ -569,7 +569,7 @@ class ElasticSearch {
         Set<String> links = ld.expandLinks(JsonLd.getExternalReferences([(GRAPH_KEY): mainGraph]))
                 .collect{ it.iri } as Set<String>
 
-        FresnelUtil.LensMappingBatch lensedMainGraph = batchToSearchCard(fresnel, mainGraph, links)
+        FresnelUtil.LensMappingBatch lensedMainGraph = shapeMainGraph(fresnel, mainGraph, links)
         var shapedMainGraph = lensedMainGraph.shapedThings()
         shapedMainGraph.forEach { lensedMainGraph.restoreLinksByKey(it, CATEGORY_BY_COLLECTION) }
 
@@ -812,6 +812,16 @@ class ElasticSearch {
                 .toSet()
     }
 
+    private static FresnelUtil.LensMappingBatch shapeMainGraph(FresnelUtil fresnelUtil, List<Map<String, Object>> mainGraph, Collection<String> preserveLinks) {
+        toLensReadyThing([(GRAPH_KEY): mainGraph])
+        var lensedBatch = batchToSearchCard(fresnelUtil, mainGraph, preserveLinks)
+        // The record is shaped on its own (graph[0]) and becomes the thing's meta when framing
+        var shapedThing = lensedBatch.shapedThings()[1]
+        shapedThing.remove(RECORD_KEY)
+        lensedBatch.removeLinkRestorations(shapedThing, RECORD_KEY)
+        return lensedBatch
+    }
+
     private static List<Map<String, Object>> shapeIntegralThings(FresnelUtil fresnelUtil, List<Map<String, Object>> graphs) {
         var lensReadyThings = toLensReadyForm(graphs) as List<Map<String, Object>>
         var lensedBatch = batchToSearchCard(fresnelUtil, lensReadyThings, collectCategoryLinks(graphs))
@@ -896,12 +906,14 @@ class ElasticSearch {
     }
 
     private static List toLensReadyForm(List graphs) {
-        return graphs.collect {
-            Map record = (Map) DocumentUtil.getAtPath(it, Document.recordPath)
-            Map thing = (Map) DocumentUtil.getAtPath(it, Document.thingPath)
-            thing[RECORD_KEY] = record
-            thing
-        }
+        return graphs.collect { toLensReadyThing((Map) it) }
+    }
+
+    private static Map toLensReadyThing(Map graph) {
+        Map record = (Map) DocumentUtil.getAtPath(graph, Document.recordPath)
+        Map thing = (Map) DocumentUtil.getAtPath(graph, Document.thingPath)
+        thing[RECORD_KEY] = record
+        return thing
     }
 
     private static List restoreGraphForm(List shapedThings, List graphs) {

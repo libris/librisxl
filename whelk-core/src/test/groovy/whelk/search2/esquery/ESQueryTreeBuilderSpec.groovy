@@ -1602,6 +1602,44 @@ class ESQueryTreeBuilderSpec extends Specification {
         ]
     }
 
+    def "composite property: treat unmapped fields as text, mapped keyword fields as terms"() {
+        given:
+        def mappings = [
+                'properties': [
+                        'p17': ['type': 'keyword']
+                ]
+        ]
+        ESSettings esSettings = new ESSettings(new ESMappings(List.of(mappings)), new ESBoost([:]))
+        String q = 'p16:(x y)' // p16 is a composite property, p18 is not mapped
+        Node expandedTree = new QueryTree(q, disambiguate).expand(jsonLd).tree()
+        Map result = ESQueryTreeBuilder.buildFrom(expandedTree, esSettings).dsl()
+
+        def tokenQuery = { String token ->
+            [
+                    "bool": [
+                            "should": [[
+                                               "bool": [
+                                                       "filter": [
+                                                               "term": [
+                                                                       "p17": token
+                                                               ]
+                                                       ]
+                                               ]
+                                       ], [
+                                               "query_string": [
+                                                       "default_operator": "AND",
+                                                       "query"           : token,
+                                                       "fields"          : ["p18"]
+                                               ]
+                                       ]]
+                    ]
+            ]
+        }
+
+        expect:
+        result == ["bool": ["must": [tokenQuery("x"), tokenQuery("y")]]]
+    }
+
     def "exists query"() {
         given:
         ESSettings esSettings = new ESSettings(esMappings, new ESBoost([:]))

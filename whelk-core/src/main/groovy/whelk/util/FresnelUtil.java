@@ -317,6 +317,18 @@ public class FresnelUtil {
                 }
             }
         }
+
+        // Drop preserved links at or below the given property of a shaped thing
+        public void removeLinkRestorations(Map<String, Object> thing, String key) {
+            if (thing.get(ID_KEY) instanceof String id) {
+                var linkRestorations = preservedLinksMap.get(id);
+                if (linkRestorations != null) {
+                    linkRestorations.removeIf(lr -> lr.path().isEmpty()
+                            ? key.equals(lr.key())
+                            : key.equals(lr.path().getFirst()));
+                }
+            }
+        }
     }
 
     public static class Lens {
@@ -763,10 +775,12 @@ public class FresnelUtil {
                 case Unrecognized ignored -> {}
                 case MergeProperties mergeProperties -> {
                     Node n = new Node(selectedLang);
+                    // Include already merged values (thing was shaped by this lens before), the source data may no longer be there
+                    n.select(thing, new FslPath(mergeProperties.use().name()), options);
                     for (var m : mergeProperties.merge()) {
                         n.select(thing, m, options);
                     }
-                    var values = n.orderedSelection.stream().map(Selected::getFlatValues).flatMap(FresnelUtil::asStream).toList();
+                    var values = n.orderedSelection.stream().map(Selected::getFlatValues).flatMap(FresnelUtil::asStream).distinct().toList();
                     if (!values.isEmpty()) {
                         this.orderedSelection.add(new Selected(mergeProperties.use(), values));
                     }
