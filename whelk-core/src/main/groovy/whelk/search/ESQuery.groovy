@@ -511,6 +511,12 @@ class ESQuery {
                 offset = off as Integer
             }
         }
+
+        long requested = (long) offset + Math.max(limit, 0)
+        if (requested > getMaxItems()) {
+            throw new InvalidQueryException("_offset + _limit must not exceed ${getMaxItems()} (got ${requested})")
+        }
+
         return new Tuple2(limit, offset)
     }
 
