@@ -124,7 +124,7 @@ public class EmmChangeSet {
                         if (modificationTime.before(earliestSeenTimeStamp))
                             earliestSeenTimeStamp = modificationTime;
 
-                        if (type != null && uri != null) {
+                        if (type != null && JsonLd.looksLikeIri(uri)) {
                             Instant creation = creationTime.toInstant();
                             Instant latestOnPage = untilTimeStamp.toInstant();
                             Instant earliestOnPage = earliestSeenTimeStamp.toInstant();
@@ -165,7 +165,7 @@ public class EmmChangeSet {
                         String type = resultSet.getString(5);
                         String library = resultSet.getString(6);
 
-                        if (type != null && uri != null) {
+                        if (type != null && JsonLd.looksLikeIri(uri)) {
                             Instant creation = creationTime.toInstant();
                             Instant latestOnPage = untilTimeStamp.toInstant();
                             Instant earliestOnPage = earliestSeenTimeStamp.toInstant();
