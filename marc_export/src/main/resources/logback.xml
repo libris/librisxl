@@ -18,6 +18,8 @@
         </encoder>
     </appender>
 
+    <include resource="logback-access-log.xml"/>
+
     <root level="info">
         <appender-ref ref="STDERR"/>
         <appender-ref ref="File"/>

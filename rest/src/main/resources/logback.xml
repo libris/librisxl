@@ -35,6 +35,8 @@
         <appender-ref ref="DigitalReproductionApi"/>
     </logger>
 
+    <include resource="logback-access-log.xml"/>
+
     <root level="info">
         <appender-ref ref="STDOUT"/>
         <appender-ref ref="File"/>
