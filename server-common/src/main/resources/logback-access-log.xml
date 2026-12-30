@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- HTTP access log, written by whelk.XlServer. Included from the logback.xml of each servlet application. -->
+<included>
+    <appender name="AccessLog" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${xl.logRoot:-./logs}/access_log.%d{yyyy_MM_dd}.txt</fileNamePattern>
+            <maxHistory>14</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="access_log" level="info" additivity="false">
+        <appender-ref ref="AccessLog"/>
+    </logger>
+</included>

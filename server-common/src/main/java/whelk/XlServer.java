@@ -5,7 +5,6 @@ import org.slf4j.Logger;
 import org.eclipse.jetty.ee8.servlet.DefaultServlet;
 import org.eclipse.jetty.ee8.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee8.servlet.ServletHolder;
-import org.eclipse.jetty.server.AsyncRequestLogWriter;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.CustomRequestLog;
 import org.eclipse.jetty.server.ForwardedRequestCustomizer;
@@ -14,6 +13,7 @@ import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.NetworkConnectionLimit;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.server.Slf4jRequestLogWriter;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 
 import java.io.IOException;
@@ -24,6 +24,7 @@ import java.util.TimeZone;
 
 public abstract class XlServer {
     private final static Logger log = LoggerFactory.getLogger(XlServer.class);
+    static final String ACCESS_LOGGER_NAME = "access_log";
 
     public void run() throws Exception {
         var server = createServer();
@@ -69,11 +70,9 @@ public abstract class XlServer {
         if (!Files.isDirectory(logRoot)) {
             Files.createDirectories(logRoot);
         }
-        var requestLogWriter = new AsyncRequestLogWriter();
-        requestLogWriter.setAppend(true);
-        requestLogWriter.setFilename(logRoot.resolve("access_log.yyyy_MM_dd.txt").toString());
-        requestLogWriter.setTimeZone(TimeZone.getDefault().getID());
-        requestLogWriter.setRetainDays(14);
+        // See logback-access-log.xml for configuration
+        var requestLogWriter = new Slf4jRequestLogWriter();
+        requestLogWriter.setLoggerName(ACCESS_LOGGER_NAME);
         String format = "%{client}a - %u %{dd/MMM/yyyy:HH:mm:ss ZZZ|"
                 + TimeZone.getDefault().getID()
                 + "}t \"%r\" %s %O \"%{Referer}i\" \"%{User-Agent}i\"";
